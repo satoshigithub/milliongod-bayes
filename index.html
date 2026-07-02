@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ミリオンゴッド-神々の軌跡- 設定推測ツール</title>
+<!--
+  出典：なな徹 https://nana-press.com/kaiseki/machine/1112/ （2026/5/29更新反映）
+  確定：初当たり確率・機械割・Z-ZONE昇格率(GG当選時)・青7連GG当選率(設定1・2)
+  暫定：天国移行率・青7連(設定3〜6)・エンディングプレート(往来機種基準)・裏ボタンLED
+  ミズホ スマスロ ミリオンゴッド-神々の軌跡- 2026年4月20日導入 6.5号機AT 設定1〜6
+-->
+<style>
+:root {
+  --bg: #0a0d1a;
+  --bg2: #111428;
+  --bg3: #1a1f3a;
+  --border: #2a3060;
+  --gold: #d4a017;
+  --gold2: #f0c040;
+  --blue: #1e40af;
+  --blue2: #3b82f6;
+  --text: #e8ecff;
+  --text2: #a0aec0;
+  --confirmed: #3b82f6;
+  --provisional: #f59e0b;
+  --danger: #ef4444;
+  --green: #10b981;
+  --s1: #6b7280; --s2: #60a5fa; --s3: #a78bfa;
+  --s4: #34d399; --s5: #fbbf24; --s6: #f87171;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+body { background: var(--bg); color: var(--text); font-family: -apple-system, 'Hiragino Sans', sans-serif; font-size: 14px; }
+
+/* ===== HEADER ===== */
+.header { background: linear-gradient(135deg, #0a0d1a 0%, #1a1040 50%, #0a0d1a 100%);
+  border-bottom: 2px solid var(--gold); padding: 12px 16px; text-align: center; }
+.header h1 { font-size: 16px; color: var(--gold2); font-weight: 700; letter-spacing: 0.5px; }
+.header p { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+/* ===== STICKY RESULT ===== */
+#result-panel {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--bg2); border-bottom: 2px solid var(--gold);
+  padding: 12px 16px; box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+}
+.result-title { font-size: 11px; color: var(--text2); margin-bottom: 6px; display: flex; justify-content: space-between; align-items: center; }
+.result-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.result-col { background: var(--bg3); border-radius: 8px; padding: 8px; }
+.result-col-header { font-size: 10px; font-weight: 700; margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+.label-confirmed { color: var(--confirmed); }
+.label-provisional { color: var(--provisional); }
+.setting-bar-row { display: flex; align-items: center; gap: 4px; margin-bottom: 3px; }
+.setting-num { font-size: 11px; font-weight: 700; width: 20px; text-align: center; }
+.bar-wrap { flex: 1; background: #1e2540; border-radius: 3px; height: 14px; overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 3px; transition: width 0.3s ease; min-width: 0; }
+.pct-label { font-size: 10px; font-weight: 700; width: 36px; text-align: right; }
+.s1-c { background: var(--s1); } .s2-c { background: var(--s2); }
+.s3-c { background: var(--s3); } .s4-c { background: var(--s4); }
+.s5-c { background: var(--s5); } .s6-c { background: var(--s6); }
+.top-setting { background: rgba(212,160,23,0.15); border-radius: 4px; }
+.result-meta { margin-top: 8px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.meta-item { background: var(--bg3); border-radius: 6px; padding: 6px 8px; }
+.meta-label { font-size: 9px; color: var(--text2); }
+.meta-value { font-size: 14px; font-weight: 700; color: var(--gold2); }
+.diverge-warn { background: rgba(245,158,11,0.15); border: 1px solid var(--provisional);
+  border-radius: 6px; padding: 6px 8px; margin-top: 8px; font-size: 10px; color: var(--provisional); text-align: center; }
+
+/* ===== SECTION ===== */
+.section { margin: 10px; background: var(--bg2); border-radius: 10px; overflow: hidden; border: 1px solid var(--border); }
+.section-header { background: var(--bg3); padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; cursor: pointer; user-select: none; }
+.section-title { font-size: 13px; font-weight: 700; color: var(--gold); }
+.section-body { padding: 12px 14px; }
+.section-body.collapsed { display: none; }
+
+/* ===== PRIOR ===== */
+.prior-buttons { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.prior-btn { padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg3);
+  color: var(--text2); font-size: 11px; cursor: pointer; transition: all 0.2s; }
+.prior-btn.active { background: var(--gold); color: #000; border-color: var(--gold); font-weight: 700; }
+.prior-sliders { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.slider-row { display: flex; align-items: center; gap: 6px; }
+.slider-label { font-size: 11px; font-weight: 700; width: 20px; }
+.slider-row input[type=range] { flex: 1; height: 4px; accent-color: var(--gold); }
+.slider-val { font-size: 11px; color: var(--text2); width: 28px; text-align: right; }
+
+/* ===== COUNTER ===== */
+.counter-group { margin-bottom: 12px; }
+.counter-group-title { font-size: 11px; color: var(--text2); margin-bottom: 6px; padding-bottom: 4px;
+  border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.badge { font-size: 9px; padding: 1px 5px; border-radius: 10px; font-weight: 700; }
+.badge-confirmed { background: var(--confirmed); color: white; }
+.badge-provisional { background: var(--provisional); color: #000; border: 1px dashed #000; }
+.counter-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.counter-label { flex: 1; font-size: 12px; }
+.counter-label small { display: block; font-size: 10px; color: var(--text2); }
+.ctr-btns { display: flex; align-items: center; gap: 4px; }
+.ctr-btn { width: 44px; height: 44px; border-radius: 8px; border: 1px solid var(--border);
+  background: var(--bg3); color: var(--text); font-size: 16px; font-weight: 700; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: background 0.15s; -webkit-touch-callout: none; }
+.ctr-btn:active { background: var(--blue); }
+.ctr-btn.sm { font-size: 11px; width: 44px; }
+.ctr-val { width: 60px; font-size: 16px; font-weight: 700; background: var(--bg);
+  border: 1px solid var(--border); border-radius: 6px; color: var(--gold2); text-align: center; padding: 4px; }
+
+/* ===== PROVISIONAL TOGGLE ===== */
+.prov-toggle-bar { display: flex; align-items: center; justify-content: space-between;
+  background: rgba(245,158,11,0.1); border: 1px dashed var(--provisional);
+  border-radius: 8px; padding: 10px 12px; margin-bottom: 12px; }
+.prov-toggle-label { font-size: 12px; color: var(--provisional); font-weight: 700; }
+.toggle-switch { position: relative; width: 46px; height: 26px; flex-shrink: 0; }
+.toggle-switch input { display: none; }
+.toggle-slider { position: absolute; inset: 0; background: #333; border-radius: 13px; cursor: pointer; transition: 0.3s; }
+.toggle-slider:before { content: ''; position: absolute; width: 20px; height: 20px; left: 3px; top: 3px;
+  background: white; border-radius: 50%; transition: 0.3s; }
+input:checked + .toggle-slider { background: var(--provisional); }
+input:checked + .toggle-slider:before { transform: translateX(20px); }
+
+/* ===== SUGGEST FLAGS ===== */
+.suggest-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; }
+.suggest-btn { border-radius: 8px; border: 2px solid var(--border); background: var(--bg3);
+  padding: 8px 6px; text-align: center; cursor: pointer; transition: all 0.2s; }
+.suggest-btn.active-confirmed { border-color: var(--confirmed); background: rgba(59,130,246,0.2); }
+.suggest-btn.active-provisional { border-color: var(--provisional); background: rgba(245,158,11,0.15); }
+.suggest-btn .sug-label { font-size: 12px; font-weight: 700; display: block; }
+.suggest-btn .sug-badge { font-size: 9px; display: block; margin-top: 2px; }
+.suggest-btn .sug-count { font-size: 20px; font-weight: 700; color: var(--gold2); display: block; }
+.suggest-btn .sug-note { font-size: 9px; color: var(--text2); display: block; margin-top: 2px; }
+
+.undo-bar { display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 12px; margin-bottom: 10px; cursor: pointer; }
+.undo-bar.on { border-color: var(--danger); background: rgba(239,68,68,0.12); }
+.undo-label { font-size: 12px; font-weight: 700; }
+.undo-bar.on .undo-label { color: var(--danger); }
+
+/* LED buttons */
+.led-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin-top: 8px; }
+.led-btn { padding: 10px 4px; border-radius: 8px; border: 2px solid transparent;
+  font-size: 12px; font-weight: 700; cursor: pointer; text-align: center; transition: all 0.2s; }
+.led-btn.active { border-color: white; transform: scale(1.05); }
+.led-count { font-size: 9px; display: block; }
+
+/* ===== CONVERGENCE ===== */
+.conv-box { background: var(--bg3); border-radius: 8px; padding: 12px; text-align: center; }
+.conv-n { font-size: 28px; font-weight: 700; color: var(--gold2); }
+.conv-label { font-size: 11px; color: var(--text2); margin-top: 4px; }
+.conv-warn { margin-top: 8px; font-size: 11px; color: #f87171; background: rgba(248,113,113,0.1);
+  border-radius: 6px; padding: 8px; border: 1px solid rgba(248,113,113,0.3); }
+.conv-opts { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 10px; }
+.conv-opt { background: var(--bg); border-radius: 6px; padding: 8px; text-align: center; }
+.conv-opt-label { font-size: 10px; color: var(--text2); }
+.conv-opt-val { font-size: 14px; font-weight: 700; color: var(--text); }
+
+/* ===== RESET BTN ===== */
+.bottom-bar { padding: 16px; }
+.reset-btn { width: 100%; padding: 14px; border-radius: 10px; border: 2px solid var(--danger);
+  background: rgba(239,68,68,0.1); color: var(--danger); font-size: 14px; font-weight: 700; cursor: pointer; }
+
+/* ===== MISC ===== */
+.divider { height: 1px; background: var(--border); margin: 8px 0; }
+.info-box { font-size: 10px; color: var(--text2); background: var(--bg); border-radius: 6px;
+  padding: 6px 8px; margin-top: 4px; line-height: 1.5; }
+.update-note { font-size: 10px; color: var(--green); background: rgba(16,185,129,0.1);
+  border: 1px solid rgba(16,185,129,0.3); border-radius: 6px; padding: 4px 8px; margin-left: auto; }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⚡ ミリオンゴッド-神々の軌跡- 設定推測ツール ⚡</h1>
+  <p>ベイズ推定｜確定値＋暫定値ハイブリッド｜解析元: なな徹 2026/5/29更新反映</p>
+</div>
+
+<!-- RESULT PANEL (sticky) -->
+<div id="result-panel">
+  <div class="result-title">
+    <span>事後確率（リアルタイム更新）</span>
+    <span id="total-spins-label" style="color:var(--gold);font-weight:700;font-size:12px;"></span>
+  </div>
+  <div class="result-cols">
+    <div class="result-col">
+      <div class="result-col-header">
+        <span class="label-confirmed">①</span>
+        <span style="font-size:11px;">確定要素のみ</span>
+      </div>
+      <div id="bars-confirmed"></div>
+    </div>
+    <div class="result-col">
+      <div class="result-col-header">
+        <span class="label-provisional">②</span>
+        <span style="font-size:11px;">全要素込み（暫定含む）</span>
+      </div>
+      <div id="bars-all"></div>
+    </div>
+  </div>
+  <div class="result-meta">
+    <div class="meta-item">
+      <div class="meta-label">期待機械割 ①</div>
+      <div class="meta-value" id="rtp-confirmed">-</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">期待機械割 ②</div>
+      <div class="meta-value" id="rtp-all">-</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">GG初当たり実測</div>
+      <div class="meta-value" id="hatsuu-actual">-</div>
+    </div>
+    <div class="meta-item">
+      <div class="meta-label">最有力設定（②）</div>
+      <div class="meta-value" id="top-setting-all">-</div>
+    </div>
+  </div>
+  <div class="diverge-warn" id="diverge-warn" style="display:none;">
+    ⚠️ ①と②が乖離しています。暫定要素が結論を動かしています。
+  </div>
+</div>
+
+<!-- PRIOR -->
+<div class="section">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-title">🎰 事前分布（ホール配分予測）</span>
+    <span>▼</span>
+  </div>
+  <div class="section-body" id="prior-body">
+    <div class="prior-buttons" id="prior-presets"></div>
+    <div class="prior-sliders" id="prior-sliders"></div>
+    <div class="info-box">スライダーを動かすと自動でカスタム扱いになります</div>
+  </div>
+</div>
+
+<!-- COUNTERS -->
+<div class="section">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-title">📊 カウンター入力</span>
+    <span>▼</span>
+  </div>
+  <div class="section-body">
+
+    <!-- Provisional master toggle -->
+    <div class="prov-toggle-bar">
+      <div>
+        <div class="prov-toggle-label">🔶 暫定要素 一括ON/OFF</div>
+        <div style="font-size:10px;color:var(--text2);margin-top:2px;">天国移行率・青7連(設定3〜6仮置き)・プレート・LEDを尤度に含める</div>
+      </div>
+      <label class="toggle-switch">
+        <input type="checkbox" id="prov-master-toggle" checked onchange="onProvToggle()">
+        <span class="toggle-slider"></span>
+      </label>
+    </div>
+
+    <!-- 確定：GG初当たり -->
+    <div class="counter-group">
+      <div class="counter-group-title">
+        <span class="badge badge-confirmed">確定</span>
+        GG初当たり（合算）
+        <span style="color:var(--text2);font-size:10px;margin-left:auto;">前任者+自分</span>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">総回転数<small>前任者分（G）</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn sm" onclick="add('prevSpins',-10)">-10</button>
+          <button class="ctr-btn" onclick="add('prevSpins',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-prevSpins" value="0" oninput="setVal('prevSpins',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('prevSpins',1)">＋</button>
+          <button class="ctr-btn sm" onclick="add('prevSpins',10)">+10</button>
+        </div>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">GG初当たり<small>前任者分（回）</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('prevHatsuU',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-prevHatsuU" value="0" oninput="setVal('prevHatsuU',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('prevHatsuU',1)">＋</button>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div class="counter-row">
+        <div class="counter-label">総回転数<small>自分分（G）</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn sm" onclick="add('mySpins',-10)">-10</button>
+          <button class="ctr-btn" onclick="add('mySpins',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-mySpins" value="0" oninput="setVal('mySpins',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('mySpins',1)">＋</button>
+          <button class="ctr-btn sm" onclick="add('mySpins',10)">+10</button>
+        </div>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">GG初当たり<small>自分分（回）</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('myHatsuU',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-myHatsuU" value="0" oninput="setVal('myHatsuU',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('myHatsuU',1)">＋</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 確定：Z-ZONE昇格（5/29確定） -->
+    <div class="counter-group">
+      <div class="counter-group-title">
+        <span class="badge badge-confirmed">確定</span>
+        Z-ZONE昇格（GG当選時）
+        <span class="update-note">5/29確定 奇数優遇・設定5=11.6%</span>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">GG当選回数<small>※レイアウトステージ中の当選は除外</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('ggCount',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-ggCount" value="0" oninput="setVal('ggCount',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('ggCount',1)">＋</button>
+        </div>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">Z-ZONE昇格回数<small>※同じくレイア中を除く</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('zzoneCount',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-zzoneCount" value="0" oninput="setVal('zzoneCount',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('zzoneCount',1)">＋</button>
+        </div>
+      </div>
+      <div class="info-box">レイアウトステージ中のZ-ZONE抽選は別テーブル（設定1=15.0%・設定差あり・詳細未確定）のため、この母数に含めないこと。</div>
+    </div>
+
+    <!-- 暫定：天国移行 -->
+    <div class="counter-group" id="prov-group-tengoku">
+      <div class="counter-group-title">
+        <span class="badge badge-provisional">暫定</span>
+        天国移行
+        <span style="color:var(--text2);font-size:10px;">母数=自分分GG初当たり</span>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">天国移行回数<small>（初当たり後に天国ループ確認）</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('tengokuCount',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-tengokuCount" value="0" oninput="setVal('tengokuCount',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('tengokuCount',1)">＋</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 暫定（一部確定）：青7×3連 -->
+    <div class="counter-group" id="prov-group-ao7">
+      <div class="counter-group-title">
+        <span class="badge badge-provisional">暫定</span>
+        青7×3連
+        <span style="color:var(--text2);font-size:10px;">設1=1.2%/設2=10.2%確定・3〜6調査中</span>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">青7×3連 発生回数<small>（母数）※4連以上は含めない</small></div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('ao7_3renCount',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-ao7_3renCount" value="0" oninput="setVal('ao7_3renCount',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('ao7_3renCount',1)">＋</button>
+        </div>
+      </div>
+      <div class="counter-row">
+        <div class="counter-label">青7×3連→GG当選 回数</div>
+        <div class="ctr-btns">
+          <button class="ctr-btn" onclick="add('ao7_3renGGCount',-1)">−</button>
+          <input type="number" class="ctr-val" id="val-ao7_3renGGCount" value="0" oninput="setVal('ao7_3renGGCount',this.value)" inputmode="numeric">
+          <button class="ctr-btn" onclick="add('ao7_3renGGCount',1)">＋</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- SUGGEST FLAGS -->
+<div class="section">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-title">✨ 示唆イベント</span>
+    <span>▼</span>
+  </div>
+  <div class="section-body">
+    <div class="undo-bar" id="undo-bar" onclick="toggleUndo()">
+      <span class="undo-label" id="undo-label">↩ 取消モード（OFF）タップで加算</span>
+    </div>
+    <div style="font-size:10px;color:var(--text2);margin-bottom:8px;">タップで出現回数を加算（取消モード中は減算）。示唆内容は往来機種基準のため全て暫定扱い。</div>
+
+    <div style="font-size:11px;color:var(--text2);margin-bottom:4px;">■ エンディングプレート（GG終了画面）<span class="badge badge-provisional" style="margin-left:4px;">暫定</span></div>
+    <div class="suggest-grid" id="suggest-plates"></div>
+
+    <div style="font-size:11px;color:var(--text2);margin:8px 0 4px;">■ 裏ボタン（GODボタン）LED色 <span class="badge badge-provisional">暫定</span></div>
+    <div style="font-size:10px;color:var(--text2);margin-bottom:6px;">白 → 青 → 黄 → 緑 → 赤 → 虹　の順で高設定期待度UP（exact未確定）</div>
+    <div class="led-grid" id="led-buttons"></div>
+
+  </div>
+</div>
+
+<!-- CONVERGENCE -->
+<div class="section">
+  <div class="section-header" onclick="toggleSection(this)">
+    <span class="section-title">🎯 収束ナビゲーター</span>
+    <span>▼</span>
+  </div>
+  <div class="section-body">
+    <div class="conv-box">
+      <div class="conv-n" id="conv-n">-</div>
+      <div class="conv-label" id="conv-sub">上位2設定の判別に必要な残りG数の目安（①基準）</div>
+    </div>
+    <div class="conv-warn">
+      ⚠️ 本機は純増約7枚/Gで分散が大きく、<strong>初当たり3000G未満での判断は禁物</strong>。<br>
+      理想は5000G以上。隣接設定同士は初当たりだけでは実質判別不能な場合あり（Z-ZONE昇格・青7連の併用が必須）。
+    </div>
+    <div class="conv-opts">
+      <div class="conv-opt">
+        <div class="conv-opt-label">楽観</div>
+        <div class="conv-opt-val" id="conv-opt">-</div>
+      </div>
+      <div class="conv-opt">
+        <div class="conv-opt-label">中立</div>
+        <div class="conv-opt-val" id="conv-mid">-</div>
+      </div>
+      <div class="conv-opt">
+        <div class="conv-opt-label">慎重</div>
+        <div class="conv-opt-val" id="conv-con">-</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESET -->
+<div class="bottom-bar">
+  <button class="reset-btn" onclick="resetAll()">🔄 リセット（全データ削除）</button>
+</div>
+
+<script>
+// ===========================================
+// ミリオンゴッド-神々の軌跡- 機種データ
+// 出典：なな徹 https://nana-press.com/kaiseki/machine/1112/ （2026/5/29更新反映）
+// ※ confirmed:true  → 確定値（変更不要）
+// ※ confirmed:false → 暫定値（なな徹毎週金曜更新で数値を差し替えること）
+// ===========================================
+const KISEKI_DATA = {
+  settings: [1, 2, 3, 4, 5, 6],
+
+  priorPresets: {
+    "均等":           {1:1,  2:1,  3:1,  4:1,  5:1,  6:1  },
+    "偶数優遇":       {1:0.5,2:1.5,3:0.5,4:1.5,5:0.5,6:1.5},
+    "高設定域(4-6)":  {1:0,  2:0,  3:0,  4:1,  5:1,  6:1  },
+    "辛め(1・3多め)": {1:4,  2:2,  3:4,  4:1,  5:1,  6:1  },
+    "6推し":          {1:1,  2:1,  3:1,  4:1,  5:2,  6:3  },
+  },
+
+  // 機械割（確定）出典：なな徹・スロパチクエスト
+  payout: {1:97.2, 2:99.1, 3:102.1, 4:106.9, 5:111.7, 6:114.6},
+
+  // ===== 確定要素（①の主軸）=====
+  likelihood: {
+    hatsuUAri: {
+      label: "GG初当たり", base: "total", confirmed: true,
+      // 確定値。初当たり順 1<3<5<2<4<6（偶数優遇）
+      p: {1:1/533, 2:1/420, 3:1/496, 4:1/338, 5:1/455, 6:1/295},
+    },
+    zzoneUp: {
+      label: "Z-ZONE昇格(GG当選時)", base: "ggCount", confirmed: true,
+      // 2026/5/29確定。奇数優遇・設定5突出。※レイアウトステージ中当選は除外
+      p: {1:0.012, 2:0.010, 3:0.042, 4:0.010, 5:0.116, 6:0.010},
+    },
+  },
+
+  // ===== 暫定要素（推定値・要差し替え）=====
+  // ※ exact設定別数値は未確定。方向性のみ正しく、数値はなな徹確定次第要更新
+  provisional: {
+    tengokuRate: {
+      label: "天国移行率", base: "myHatsuU", confirmed: false,
+      note: "exact設定別未確定。偶奇傾向で仮置き",
+      p: {1:0.10, 2:0.13, 3:0.11, 4:0.16, 5:0.15, 6:0.19},
+    },
+    ao7_3renGG: {
+      label: "青7×3連→GG当選", base: "ao7_3renCount", confirmed: false,
+      note: "設定1=1.2%・設定2=10.2%は確定。3〜6は調査中→偶数優遇で仮置き",
+      p: {1:0.012, 2:0.102, 3:0.02, 4:0.13, 5:0.03, 6:0.15},
+    },
+  },
+
+  // ===== 示唆イベント（Bayesファクター）=====
+  // エンディングプレート：往来機種基準。出現時に下位設定をほぼ除外する強い係数
+  // bf≒0 → 実質除外（log(0.005)≈-5.3）
+  // ※全て暫定（exact確率が確定したら bf を差し替える）
+  suggestFlags: {
+    plateBronze:  { label:"銅プレート",    confirmed:false, once:false, group:"plate",
+                    bf:{1:0.005,2:1,3:1,4:1,5:1,6:1}, note:"設定2以上!?" },
+    plateSilver:  { label:"銀プレート",    confirmed:false, once:false, group:"plate",
+                    bf:{1:0.005,2:0.005,3:1,4:1,5:1,6:1}, note:"設定3以上!?" },
+    plateGold:    { label:"金プレート",    confirmed:false, once:false, group:"plate",
+                    bf:{1:0.005,2:0.005,3:0.005,4:1,5:1,6:1}, note:"設定4以上!?" },
+    plateHanabi:  { label:"花火プレート",  confirmed:false, once:false, group:"plate",
+                    bf:{1:0.005,2:0.005,3:0.005,4:0.005,5:1,6:1}, note:"設定5以上!?" },
+    plateRainbow: { label:"虹プレート",    confirmed:false, once:true,  group:"plate",
+                    bf:{1:0.005,2:0.005,3:0.005,4:0.005,5:0.005,6:1}, note:"設定6!?" },
+  },
+
+  // 裏ボタン(GODボタン)LED色→Bayesファクター（全暫定）
+  // 白<青<黄<緑<赤<虹 の順で高設定期待度UP（exact未確定）
+  uraButtonLED: {
+    label: "裏ボタンLED色", confirmed:false,
+    note: "色別exact未確定・暫定",
+    colors: {
+      "白": {1:1.2, 2:1.1, 3:1.1, 4:0.9, 5:0.9, 6:0.8  },
+      "青": {1:1.0, 2:1.0, 3:1.0, 4:1.0, 5:1.0, 6:1.0  },
+      "黄": {1:0.8, 2:0.9, 3:0.9, 4:1.1, 5:1.1, 6:1.2  },
+      "緑": {1:0.5, 2:0.8, 3:0.7, 4:1.2, 5:1.2, 6:1.5  },
+      "赤": {1:0.2, 2:0.5, 3:0.4, 4:1.3, 5:1.3, 6:2.0  },
+      "虹": {1:0.005,2:0.005,3:0.005,4:0.005,5:0.005,6:1},
+    },
+    colorStyles: {
+      "白": {bg:"#e0e8f0", color:"#000"},
+      "青": {bg:"#1e3a8a", color:"#fff"},
+      "黄": {bg:"#ca8a04", color:"#000"},
+      "緑": {bg:"#166534", color:"#fff"},
+      "赤": {bg:"#991b1b", color:"#fff"},
+      "虹": {bg:"linear-gradient(135deg,#f87171,#fbbf24,#34d399,#60a5fa,#a78bfa)", color:"#fff"},
+    },
+  },
+};
+
+// ===========================================
+// STATE
+// ===========================================
+const SETTINGS = [1,2,3,4,5,6];
+const STORAGE_KEY = 'milliongod_bayes_v2';
+
+function defaultState() {
+  return {
+    priorPreset: "均等",
+    priorCustom: {1:1,2:1,3:1,4:1,5:1,6:1},
+    prevSpins: 0, prevHatsuU: 0,
+    mySpins: 0,   myHatsuU: 0,
+    tengokuCount: 0,
+    ggCount: 0,   zzoneCount: 0,
+    ao7_3renCount: 0, ao7_3renGGCount: 0,
+    provMasterOn: true,
+    undoMode: false,
+    suggest: {plateBronze:0, plateSilver:0, plateGold:0, plateHanabi:0, plateRainbow:0},
+    ledCounts: {白:0, 青:0, 黄:0, 緑:0, 赤:0, 虹:0},
+  };
+}
+let state = defaultState();
+
+function loadState() {
+  try {
+    const s = localStorage.getItem(STORAGE_KEY);
+    if (!s) return;
+    const parsed = JSON.parse(s);
+    Object.assign(state, parsed);
+    state.suggest   = Object.assign(defaultState().suggest,   parsed.suggest   || {});
+    state.ledCounts = Object.assign(defaultState().ledCounts, parsed.ledCounts || {});
+  } catch(e) {}
+}
+function saveState() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+}
+
+// ===========================================
+// BAYES CORE
+// ===========================================
+function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+function binomLogL(logL, G, n, pTable) {
+  if (G <= 0) return;
+  const nn = Math.min(n, G);
+  SETTINGS.forEach(s => {
+    const p = clamp(pTable[s], 1e-9, 1-1e-9);
+    logL[s] += nn * Math.log(p) + (G - nn) * Math.log(1 - p);
+  });
+}
+
+function applyBF(logL, bfTable, count) {
+  if (count <= 0) return;
+  SETTINGS.forEach(s => {
+    logL[s] += count * Math.log(clamp(bfTable[s], 1e-9, 1e9));
+  });
+}
+
+function computePosterior(includeProvisional) {
+  const logL = {};
+  SETTINGS.forEach(s => { logL[s] = 0; });
+
+  // Prior
+  const preset = KISEKI_DATA.priorPresets[state.priorPreset] || state.priorCustom;
+  const priorRaw = {};
+  SETTINGS.forEach(s => { priorRaw[s] = preset[s] !== undefined ? preset[s] : 1; });
+  let priorSum = SETTINGS.reduce((a,s) => a + priorRaw[s], 0);
+  if (priorSum <= 0) { SETTINGS.forEach(s => { priorRaw[s] = 1; }); priorSum = 6; }
+  const prior = {};
+  SETTINGS.forEach(s => { prior[s] = priorRaw[s] / priorSum; });
+
+  // ===== 確定要素（常時）=====
+  binomLogL(logL,
+    (state.prevSpins||0) + (state.mySpins||0),
+    (state.prevHatsuU||0) + (state.myHatsuU||0),
+    KISEKI_DATA.likelihood.hatsuUAri.p);
+  binomLogL(logL,
+    state.ggCount||0,
+    state.zzoneCount||0,
+    KISEKI_DATA.likelihood.zzoneUp.p);
+
+  // ===== 暫定要素（②のみ・マスターON時）=====
+  if (includeProvisional && state.provMasterOn) {
+    // 天国移行率（母数=自分分GG初当たり）
+    binomLogL(logL,
+      state.myHatsuU||0,
+      state.tengokuCount||0,
+      KISEKI_DATA.provisional.tengokuRate.p);
+    // 青7×3連→GG
+    binomLogL(logL,
+      state.ao7_3renCount||0,
+      state.ao7_3renGGCount||0,
+      KISEKI_DATA.provisional.ao7_3renGG.p);
+
+    // エンディングプレート
+    Object.keys(KISEKI_DATA.suggestFlags).forEach(key => {
+      const flag = KISEKI_DATA.suggestFlags[key];
+      const count = state.suggest[key] || 0;
+      applyBF(logL, flag.bf, flag.once ? Math.min(count, 1) : count);
+    });
+
+    // LED
+    Object.keys(state.ledCounts || {}).forEach(color => {
+      const bfs = KISEKI_DATA.uraButtonLED.colors[color];
+      if (bfs) applyBF(logL, bfs, state.ledCounts[color] || 0);
+    });
+  }
+
+  // Softmax
+  const logPost = {};
+  SETTINGS.forEach(s => { logPost[s] = Math.log(clamp(prior[s], 1e-15, 1)) + logL[s]; });
+  const maxLog = Math.max(...SETTINGS.map(s => logPost[s]));
+  const expSum = SETTINGS.reduce((a,s) => a + Math.exp(logPost[s] - maxLog), 0);
+  const post = {};
+  SETTINGS.forEach(s => { post[s] = Math.exp(logPost[s] - maxLog) / expSum; });
+  return post;
+}
+
+// ===========================================
+// CONVERGENCE（KLダイバージェンスベース）
+// ===========================================
+function calcConvergence(postConf) {
+  const sorted = [...SETTINGS].sort((a,b) => postConf[b] - postConf[a]);
+  const top1 = sorted[0], top2 = sorted[1];
+
+  const gap = Math.log((postConf[top1] + 1e-12) / (postConf[top2] + 1e-12));
+  const needLLR = 3.0; // 対数尤度比3 ≈ 95:5
+
+  if (gap >= needLLR) return {n:0, opt:0, mid:0, con:0, top1, top2};
+
+  const p1 = KISEKI_DATA.likelihood.hatsuUAri.p[top1];
+  const p2 = KISEKI_DATA.likelihood.hatsuUAri.p[top2];
+  const kl = p1 * Math.log(p1/p2) + (1-p1) * Math.log((1-p1)/(1-p2));
+  const remainG = Math.round((needLLR - gap) / Math.max(kl, 1e-12));
+
+  return {
+    n: remainG,
+    opt: Math.round(remainG * 0.6),
+    mid: remainG,
+    con: Math.round(remainG * 1.8),
+    top1, top2,
+    impossible: remainG > 20000,
+  };
+}
+
+// ===========================================
+// UI RENDER
+// ===========================================
+function renderBars(containerId, post) {
+  const sorted = [...SETTINGS].sort((a,b) => post[b] - post[a]);
+  const topS = sorted[0];
+  document.getElementById(containerId).innerHTML = SETTINGS.map(s => {
+    const pct = (post[s] * 100).toFixed(1);
+    const isTop = s === topS;
+    return `<div class="setting-bar-row${isTop ? ' top-setting' : ''}">
+      <span class="setting-num" style="color:var(--s${s})">設${s}</span>
+      <div class="bar-wrap"><div class="bar-fill s${s}-c" style="width:${pct}%"></div></div>
+      <span class="pct-label" style="color:${isTop?'var(--gold2)':'var(--text2)'}">${pct}%</span>
+    </div>`;
+  }).join('');
+}
+
+function render() {
+  const postConf = computePosterior(false);
+  const postAll  = computePosterior(true);
+
+  renderBars('bars-confirmed', postConf);
+  renderBars('bars-all', postAll);
+
+  const rtpConf = SETTINGS.reduce((a,s) => a + postConf[s] * KISEKI_DATA.payout[s], 0);
+  const rtpAll  = SETTINGS.reduce((a,s) => a + postAll[s]  * KISEKI_DATA.payout[s], 0);
+  document.getElementById('rtp-confirmed').textContent = rtpConf.toFixed(1) + '%';
+  document.getElementById('rtp-all').textContent       = rtpAll.toFixed(1) + '%';
+
+  const totalSpins  = (state.prevSpins||0)  + (state.mySpins||0);
+  const totalHatsuU = (state.prevHatsuU||0) + (state.myHatsuU||0);
+  document.getElementById('total-spins-label').textContent = totalSpins.toLocaleString() + 'G';
+  document.getElementById('hatsuu-actual').textContent = (totalHatsuU > 0 && totalSpins > 0)
+    ? '1/' + Math.round(totalSpins / totalHatsuU).toLocaleString() : '-';
+
+  const topAllS = [...SETTINGS].sort((a,b) => postAll[b] - postAll[a])[0];
+  document.getElementById('top-setting-all').textContent = `設定${topAllS} (${(postAll[topAllS]*100).toFixed(1)}%)`;
+
+  const divergence = Math.max(...SETTINGS.map(s => Math.abs(postConf[s] - postAll[s])));
+  document.getElementById('diverge-warn').style.display = divergence > 0.08 ? '' : 'none';
+
+  // Convergence
+  const conv = calcConvergence(postConf);
+  const convN   = document.getElementById('conv-n');
+  const convSub = document.getElementById('conv-sub');
+  if (conv.n <= 0) {
+    convN.textContent  = '収束済み';
+    convSub.textContent = `設定${conv.top1} vs 設定${conv.top2}（対数尤度比3超・95:5）`;
+  } else if (conv.impossible) {
+    convN.textContent  = '判別困難';
+    convSub.textContent = `設定${conv.top1} vs 設定${conv.top2} は初当たりだけで約${(conv.n/1000).toFixed(0)}万G必要。Z-ZONE昇格・青7連・プレートで詰めること`;
+  } else {
+    convN.textContent  = '約 ' + conv.n.toLocaleString() + ' G';
+    convSub.textContent = `設定${conv.top1} vs 設定${conv.top2} の判別に必要な残りG数の目安（①基準）`;
+  }
+  document.getElementById('conv-opt').textContent = conv.opt > 0 ? conv.opt.toLocaleString() + 'G' : '済み';
+  document.getElementById('conv-mid').textContent = conv.mid > 0 ? conv.mid.toLocaleString() + 'G' : '済み';
+  document.getElementById('conv-con').textContent = conv.con > 0 ? conv.con.toLocaleString() + 'G' : '済み';
+
+  // Counter values
+  ['prevSpins','prevHatsuU','mySpins','myHatsuU',
+   'tengokuCount','ggCount','zzoneCount',
+   'ao7_3renCount','ao7_3renGGCount'].forEach(k => {
+    const el = document.getElementById('val-'+k);
+    if (el && document.activeElement !== el) el.value = state[k] || 0;
+  });
+
+  // Provisional groups opacity
+  ['prov-group-tengoku','prov-group-ao7'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.opacity = state.provMasterOn ? '1' : '0.4';
+  });
+
+  saveState();
+}
+
+// ===========================================
+// COUNTER ACTIONS
+// ===========================================
+function add(key, delta) {
+  state[key] = Math.max(0, (state[key] || 0) + delta);
+  render();
+}
+function setVal(key, val) {
+  state[key] = Math.max(0, parseInt(val) || 0);
+  render();
+}
+function onProvToggle() {
+  state.provMasterOn = document.getElementById('prov-master-toggle').checked;
+  render();
+}
+
+// ===========================================
+// PRIOR UI
+// ===========================================
+function buildPriorUI() {
+  const presetNames = Object.keys(KISEKI_DATA.priorPresets);
+  document.getElementById('prior-presets').innerHTML = presetNames.map(name =>
+    `<button class="prior-btn${state.priorPreset===name?' active':''}" onclick="selectPreset('${name}')">${name}</button>`
+  ).join('');
+
+  document.getElementById('prior-sliders').innerHTML = KISEKI_DATA.settings.map(s => {
+    const v = state.priorCustom[s] !== undefined ? state.priorCustom[s] : 1;
+    return `<div class="slider-row">
+      <span class="slider-label" style="color:var(--s${s})">設${s}</span>
+      <input type="range" min="0" max="10" step="0.5" value="${v}" oninput="setPriorSlider(${s},this.value)">
+      <span class="slider-val" id="sval-${s}">${v}</span>
+    </div>`;
+  }).join('');
+}
+
+function selectPreset(name) {
+  state.priorPreset = name;
+  const preset = KISEKI_DATA.priorPresets[name];
+  if (preset) KISEKI_DATA.settings.forEach(s => { state.priorCustom[s] = preset[s] !== undefined ? preset[s] : 0; });
+  buildPriorUI();
+  render();
+}
+
+function setPriorSlider(s, val) {
+  state.priorCustom[s] = parseFloat(val);
+  state.priorPreset = 'カスタム';
+  const el = document.getElementById('sval-'+s);
+  if (el) el.textContent = val;
+  document.querySelectorAll('.prior-btn').forEach(b => b.classList.remove('active'));
+  render();
+}
+
+// ===========================================
+// SUGGEST FLAGS UI
+// ===========================================
+function buildSuggestUI() {
+  const plates = Object.entries(KISEKI_DATA.suggestFlags).filter(([,v]) => v.group === 'plate');
+  document.getElementById('suggest-plates').innerHTML = plates.map(([key, flag]) => {
+    const cnt = state.suggest[key] || 0;
+    const activeClass = cnt > 0 ? (flag.confirmed ? 'active-confirmed' : 'active-provisional') : '';
+    const badge = flag.confirmed
+      ? `<span class="badge badge-confirmed sug-badge">確定</span>`
+      : `<span class="badge badge-provisional sug-badge">暫定</span>`;
+    return `<div class="suggest-btn ${activeClass}" onclick="tapSuggest('${key}')">
+      ${badge}
+      <span class="sug-label">${flag.label}</span>
+      <span class="sug-count">${cnt}</span>
+      <span class="sug-note">${flag.note}</span>
+    </div>`;
+  }).join('');
+
+  // LED
+  document.getElementById('led-buttons').innerHTML = Object.keys(KISEKI_DATA.uraButtonLED.colors).map(color => {
+    const st = KISEKI_DATA.uraButtonLED.colorStyles[color];
+    const cnt = (state.ledCounts || {})[color] || 0;
+    return `<button class="led-btn${cnt>0?' active':''}"
+      style="background:${st.bg};color:${st.color}"
+      onclick="tapLED('${color}')">
+      ${color}<span class="led-count">${cnt}回</span>
+    </button>`;
+  }).join('');
+
+  // Undo bar
+  const bar   = document.getElementById('undo-bar');
+  const label = document.getElementById('undo-label');
+  if (state.undoMode) {
+    bar.classList.add('on');
+    label.textContent = '↩ 取消モード（ON）タップで減算';
+  } else {
+    bar.classList.remove('on');
+    label.textContent = '↩ 取消モード（OFF）タップで加算';
+  }
+}
+
+function toggleUndo() {
+  state.undoMode = !state.undoMode;
+  buildSuggestUI();
+  saveState();
+}
+
+function tapSuggest(key) {
+  const flag = KISEKI_DATA.suggestFlags[key];
+  if (!flag) return;
+  const cur = state.suggest[key] || 0;
+  if (state.undoMode) {
+    state.suggest[key] = Math.max(0, cur - 1);
+  } else if (flag.once) {
+    state.suggest[key] = cur === 0 ? 1 : 0;
+  } else {
+    state.suggest[key] = cur + 1;
+  }
+  buildSuggestUI();
+  render();
+}
+
+function tapLED(color) {
+  if (!state.ledCounts) state.ledCounts = {};
+  const cur = state.ledCounts[color] || 0;
+  state.ledCounts[color] = state.undoMode ? Math.max(0, cur - 1) : cur + 1;
+  buildSuggestUI();
+  render();
+}
+
+// ===========================================
+// MISC
+// ===========================================
+function toggleSection(header) {
+  const body  = header.nextElementSibling;
+  const arrow = header.querySelector('span:last-child');
+  const isCollapsed = body.classList.toggle('collapsed');
+  arrow.textContent = isCollapsed ? '▶' : '▼';
+}
+
+function resetAll() {
+  if (!confirm('全データをリセットしますか？\nこの操作は元に戻せません。')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  state = defaultState();
+  document.getElementById('prov-master-toggle').checked = true;
+  buildPriorUI();
+  buildSuggestUI();
+  render();
+}
+
+// ===========================================
+// INIT
+// ===========================================
+loadState();
+document.getElementById('prov-master-toggle').checked = state.provMasterOn !== false;
+buildPriorUI();
+buildSuggestUI();
+render();
+</script>
+</body>
+</html>
